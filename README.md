@@ -13,7 +13,7 @@ Verified on this Windows machine:
 - Laravel 13, Sanctum 4, React 19, MUI 9, Vite 7.3.6, React plugin 5.2.0 and Vitest 4.1.11. Exact installed versions are in lockfiles.
 - ESLint 10 and React Hooks rules provide frontend linting. This replaces Oxlint, whose native module was blocked by Windows application control.
 
-PHP meets dependency requirements, but update its patch release before production use. PostgreSQL and its PHP driver have not been configured or verified.
+PHP meets dependency requirements, but update its patch release before production use. PostgreSQL is not installed on this machine. Production uses PostgreSQL ([DEPLOY.md](DEPLOY.md)), and `.github/workflows/backend-tests.yml` runs the backend tests against PostgreSQL 17 on GitHub.
 
 The frontend uses Vite 7 with compatible React-plugin and Vitest versions because Windows Application Control blocks Vite 8's Rolldown native module on this machine. The dependency and lockfile change fixes development startup, tests and builds without changing Windows security settings. Keep these tools on compatible major versions when updating. Run `npm.cmd ci` in frontend for a fresh checkout; there is no need to delete the lockfile. A nested “Application Control policy has blocked this file” error is different from a missing npm optional dependency.
 
@@ -139,6 +139,8 @@ The scheduled command runs every minute, processes up to 100 due occurrences per
 
 For production, configure one cron entry to run `php artisan schedule:run` every minute from the deployed backend directory, or the equivalent repeating Windows Task Scheduler action with that working directory and the full PHP executable path. Capture command output and monitor nonzero exits and overdue next-execution dates. No queue worker is required. No persistent OS task has been installed by this change.
 
+Hosts without a scheduler (such as Render's free plan) can instead call `POST /api/cron/recurring` with the header `Authorization: Bearer <CRON_SECRET>`. Each call processes up to 100 due occurrences. A cache lock skips a call while another is still running (202 with `busy: true`). The endpoint answers 404 when `CRON_SECRET` is empty or does not match, and it allows 10 calls per minute. [DEPLOY.md](DEPLOY.md) schedules it every 10 minutes.
+
 The scheduler uses a ten-minute overlap lock, plus database transactions and unique occurrence constraints. After an abrupt process termination, the overlap lock can delay processing until it expires; only clear it with `php artisan schedule:clear-cache` after confirming the previous scheduler is no longer running. SQLite's IMMEDIATE transaction mode needs PHP 8.4+ and waits up to five seconds for a competing writer. Concurrent processing is tested on SQLite/PHP 8.4; PostgreSQL verification remains deferred with release work.
 
 If PHP is absent from PATH on the original machine, use `& "$env:USERPROFILE/.config/herd-lite/bin/php.exe" artisan test` from backend, and set `$env:PHP_BINARY="$env:USERPROFILE/.config/herd-lite/bin/php.exe"` before browser tests.
@@ -170,6 +172,18 @@ In **Reports**, choose a month, then use **Chart metric** and **Chart period** f
 The **Appearance** selector at the top of the app offers System, Light and Dark. It persists in this browser and works on login and workspace screens. System follows changes to your operating-system preference. No new frontend dependency or environment setting is needed.
 
 New verification coverage is in `backend/tests/Feature/CsvAndChartsTest.php`, `frontend/src/CsvCharts.test.jsx`, and `frontend/e2e/csv-charts-theme.spec.js`. It includes export ownership/filtering/escaping, preview/confirmation, duplicate and retry protection, database-failure rollback, exact chart totals, keyboard controls, appearance persistence and mobile overflow.
+
+## Mobile app API
+
+The React Native app (developed in a separate folder) uses the same REST API with Sanctum personal access tokens instead of session cookies:
+
+| Endpoint | Body | Result |
+| --- | --- | --- |
+| `POST /api/mobile/register` | name, email, password, password_confirmation, optional device_name | 201 `{token, user}`; default categories are seeded |
+| `POST /api/mobile/login` | email, password, optional device_name | 200 `{token, user}`; wrong and unknown credentials give the same 422 |
+| `POST /api/mobile/logout` | (none) with `Authorization: Bearer <token>` | 204; deletes only that token |
+
+Every other `/api` endpoint accepts `Authorization: Bearer <token>`. Validation and the `login`/`registration` rate limits are shared with the web endpoints. No web session is started. Tokens don't expire (`sanctum.expiration` is null) until the app logs out. Coverage is in `backend/tests/Feature/MobileAuthenticationTest.php`.
 
 ## Verification commands
 
@@ -211,7 +225,9 @@ Browser tests use installed Microsoft Edge by default and require PHP on PATH (o
 - frontend/: React/JavaScript, MUI, Axios, React Router, Vite.
 - Project.md: requirements, financial rules, and architecture.
 - ROADMAP.md: milestone checklist, current handoff, and verification status.
+- DEPLOY.md, render.yaml, backend/Dockerfile, backend/docker/: API deployment to Render with Neon PostgreSQL.
+- .github/workflows/: backend tests on SQLite and PostgreSQL.
 
 Follow the next task in [ROADMAP.md](ROADMAP.md). Commit each verified milestone separately; commits are not created automatically.
 
-Production deployment is not configured. It needs PostgreSQL verification, production secrets and cookie settings, frontend hosting with API routing, and a deployment smoke test. The Vite development proxy is not a production reverse proxy.
+API deployment to Render (Docker, `backend/Dockerfile`, `render.yaml`) with a Neon PostgreSQL database is described in [DEPLOY.md](DEPLOY.md). Web frontend hosting is not configured yet: it still needs hosting with API routing, production cookie/CSRF settings and a deployment smoke test. The Vite development proxy is not a production reverse proxy.

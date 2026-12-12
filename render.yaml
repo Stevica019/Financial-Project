@@ -1,0 +1,42 @@
+# Render Blueprint for the Laravel API as a free Docker web service.
+# Step-by-step setup, including the Neon database and the cron job: DEPLOY.md.
+services:
+  - type: web
+    name: personal-finance-api
+    runtime: docker
+    plan: free
+    # Cannot be changed after creation. Create the Neon database in the nearest
+    # region too (AWS Europe Central 1, Frankfurt).
+    region: frankfurt
+    rootDir: backend
+    healthCheckPath: /up
+    autoDeployTrigger: commit
+    envVars:
+      # Asked for when the Blueprint is created.
+      - key: APP_KEY
+        sync: false # output of: php artisan key:generate --show
+      - key: DB_URL
+        sync: false # Neon's direct connection string (not the -pooler host)
+      # Shared with cron-job.org, which calls POST /api/cron/recurring.
+      - key: CRON_SECRET
+        generateValue: true
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_SSLMODE
+        value: require
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: LOG_LEVEL
+        value: warning
+      - key: SESSION_DRIVER
+        value: database
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: sync

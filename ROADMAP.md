@@ -1,6 +1,6 @@
 # Progress and roadmap
 
-Last updated: 2026-09-08.
+Last updated: 2026-12-12.
 
 Read this file first when resuming work, then [Project.md](Project.md) for requirements and financial rules, and [README.md](README.md) for setup and test commands. Inspect the current code and Git status before making changes.
 
@@ -8,13 +8,14 @@ For the planned usability redesign, see [UX-PLAN.md](UX-PLAN.md).
 
 ## Current handoff
 
-- Latest committed checkpoint: `32bc67c` (savings goals and monthly reports). This session's optional features are uncommitted.
-- The user authorized CSV export, then CSV import, advanced charts and dark mode on 2026-09-08. All four are implemented. Notifications are skipped and deployment remains deferred.
-- CSV export reuses owned browsing filters/sorting across all matching pages. Import supports income, expenses and transfers with a fixed template, preview, shared financial validation, exact duplicate skipping and durable file receipts. Confirmation uses an explicit transaction; an injected database failure verifies complete rollback and successful retry.
-- Reports now include a zero-filled 12-month series, selectable 6/12-month charts and metrics, keyboard selection, exact-value tables and category spending shares. Appearance supports persistent System/Light/Dark modes throughout the app.
-- Applied the additive CSV receipt migration to the local database on 2026-09-08, preserving existing financial data. No new dependencies or environment variables are required.
-- Verified on 2026-09-08: 67 backend tests (922 assertions), 20 frontend tests, all 10 browser tests, frontend lint/build and PHP formatting passed. Mobile coverage includes CSV preview/validation/confirmation/retry, downloads, chart keyboard controls, system-theme changes and overflow checks. A mobile dark-theme screenshot was inspected and chart labels adjusted for readability.
-- The build retains the existing bundle-size warning (about 586 kB minified / 187 kB gzip). PostgreSQL verification, production configuration and deployment remain deferred.
+- Latest commits: `dev` is at `f55f06c` (UX phase 2.2) and `master` at `7a90901` (UX phase 1). Branch `mobile-api-and-deploy` (2026-12-12) builds on `dev` with the mobile API and deployment work below.
+- Feature development is complete and committed: MVP features, extended features (budgets, recurring, savings goals, reports) and the authorized optional features (CSV export/import, advanced charts, dark mode in `c66b01f`). The visual polish pass is done (`f2ea3ca`, `c40875f`), and a realistic demo seeder is available (see README.md). Notifications are skipped.
+- Usability redesign: [UX-PLAN.md](UX-PLAN.md) phases 1 and 2 are done (2026-10-02 and 2026-10-05), including the combined `GET /api/activity` endpoint. Phase 3 has not started.
+- Mobile app (2026-12-12): a fresh React Native (Expo) app with the same features, using this Laravel API, in its own repository [Financial-Project-Mobile](https://github.com/Stevica019/Financial-Project-Mobile). Its feature checklist is MOBILE.md there. All screens are built; it has not yet been run on a device.
+- On branch `mobile-api-and-deploy` (2026-12-12): token login for the app (`/api/mobile/*`), `POST /api/cron/recurring` for hosts without a scheduler, trusted proxies limited to private networks and Cloudflare, and Render + Neon deployment files (`render.yaml`, `backend/Dockerfile`, [DEPLOY.md](DEPLOY.md)). It also adds a GitHub Actions workflow running the backend tests on SQLite and PostgreSQL 17. 84 backend tests passed on SQLite on 2026-12-12. Not deployed yet: the Render, Neon and cron-job.org accounts are the user's to create.
+- Remaining release work: PostgreSQL verification (the workflow above), full workflow/keyboard/responsive review, production configuration and deployment.
+- Verified on 2026-09-26: 74 backend tests, 21 frontend tests, frontend lint and production build passed. Browser tests were last run on 2026-09-08.
+- The build retains the existing bundle-size warning (about 586 kB minified / 187 kB gzip); address it during release.
 - Keep Vite 7.3.6, React plugin 5.2.0 and Vitest 4.1.11 on compatible majors: this stack avoids the machine's Windows Rolldown blocker. ESLint replaces blocked Oxlint. No Windows security settings were changed.
 - Recurring processing remains registered every minute. Start locally with `php artisan schedule:work`; no persistent OS task is installed. SQLite uses IMMEDIATE transactions and a five-second busy timeout. See README.md for operating instructions.
 
@@ -58,7 +59,9 @@ Only pursue these after required work, with scope confirmed in Project.md.
 
 ## Next work
 
-The authorized optional features are implemented and verified locally, ready for review in CSV import, Transactions/Transfers/account history, Reports, and the Appearance selector. A dedicated visual polish pass remains a possible future scope. Keep deployment, full release keyboard/responsive review and PostgreSQL checks deferred. No commit was created in this session.
+Web app: [UX-PLAN.md](UX-PLAN.md) phase 3.
+
+Mobile app: merge `mobile-api-and-deploy` once its PostgreSQL workflow passes. Then deploy the API following [DEPLOY.md](DEPLOY.md) and test the app on a phone against the deployed API.
 
 ## Deferred MVP release
 

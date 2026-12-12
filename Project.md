@@ -31,13 +31,13 @@ The implemented foundation uses:
 
 - Frontend: React, JavaScript, MUI, Vite, React Router, Axios.
 - Backend: Laravel/PHP exposing a REST API.
-- Authentication: Laravel Sanctum with session cookies for the first-party frontend; configure CSRF protection and deployment origins accordingly.
+- Authentication: Laravel Sanctum with session cookies for the first-party frontend; configure CSRF protection and deployment origins accordingly. The mobile app uses Sanctum personal access tokens from `/api/mobile/*` (decided 2026-12-12), with the same validation and rate limits.
 - Database: SQLite for local development; PostgreSQL for production. Verify migrations and important database behavior against PostgreSQL before release.
 - Tests: Vitest with React Testing Library; PHPUnit for backend behavior; Playwright for the browser authentication flow.
 - Tooling: Git and GitHub.
 - Add Laravel Scheduler when recurring transactions are implemented. Add queues only when a concrete workload needs them.
 
-Keep the existing REST architecture. Exact package versions are recorded in lockfiles. Scheduler processing is implemented; operating commands are in README.md. PostgreSQL and queues are not configured yet.
+Keep the existing REST architecture. Exact package versions are recorded in lockfiles. Scheduler processing is implemented; operating commands are in README.md. The chosen API hosting (2026-12-12) is a free Render Docker web service with a free Neon PostgreSQL database. A secret-protected HTTP endpoint triggered by cron-job.org replaces the scheduler there. See DEPLOY.md. Queues are not configured.
 
 ## Financial rules
 
