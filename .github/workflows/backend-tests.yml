@@ -65,4 +65,8 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Run tests
-        run: php artisan test
+        run: php artisan test --log-junit junit.xml
+
+      - name: Report failed tests
+        if: failure()
+        run: php ../.github/scripts/junit-annotations.php junit.xml
