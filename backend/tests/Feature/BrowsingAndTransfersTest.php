@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class BrowsingAndTransfersTest extends TestCase
@@ -26,6 +27,17 @@ class BrowsingAndTransfersTest extends TestCase
     private function entry($user, $account, $category, array $changes = [])
     {
         return $user->transactions()->create(array_replace(['account_id' => $account->id, 'category_id' => $category->id, 'amount' => 123, 'type' => $category->type, 'date' => '2026-02-01', 'description' => 'Lunch', 'notes' => 'Receipt'], $changes));
+    }
+
+    /** Sets the table's ID counter so its next insert gets $id (each database keeps its own counter). */
+    private function nextIdWillBe(string $table, int $id): void
+    {
+        if (DB::getDriverName() === 'pgsql') {
+            DB::select("SELECT setval(pg_get_serial_sequence(?, 'id'), ?, false)", [$table, $id]);
+
+            return;
+        }
+        DB::table('sqlite_sequence')->updateOrInsert(['name' => $table], ['seq' => $id - 1]);
     }
 
     private function transfer(array $accounts, array $changes = []): array
@@ -182,6 +194,8 @@ class BrowsingAndTransfersTest extends TestCase
     {
         [$user, $accounts, $category] = $this->finances();
         $entry = $this->entry($user, $accounts[0], $category);
+        // Give the transfer the entry's ID: history must not confuse records across tables.
+        $this->nextIdWillBe('transfers', $entry->id);
         $transferId = $this->postJson('/api/transfers', $this->transfer($accounts))->assertCreated()->json('data.id');
         $this->assertSame($entry->id, $transferId);
         $path = '/api/accounts/'.$accounts[0]->id.'/history';

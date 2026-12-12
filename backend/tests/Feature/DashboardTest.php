@@ -80,8 +80,9 @@ class DashboardTest extends TestCase
     public function test_recent_activity_is_owned_bounded_stable_and_transfers_appear_once(): void
     {
         [$user, $bank, $cash, $income] = $this->finances();
+        $ids = [];
         for ($i = 0; $i < 12; $i++) {
-            $this->entry($user, $bank, $income, '2026-02-01', 1);
+            $ids[] = $this->entry($user, $bank, $income, '2026-02-01', 1)->id;
         }
         $transfer = $user->transfers()->create(['source_account_id' => $bank->id, 'destination_account_id' => $cash->id, 'amount' => 2, 'date' => '2026-02-01']);
         [$other, $otherBank, , $otherIncome] = $this->finances();
@@ -92,7 +93,8 @@ class DashboardTest extends TestCase
             ->assertJsonPath('recent_activity.0.kind', 'transfer')->assertJsonPath('recent_activity.0.id', $transfer->id);
         $rows = collect($response->json('recent_activity'));
         $this->assertCount(1, $rows->where('kind', 'transfer'));
-        $this->assertSame([12, 11, 10, 9, 8, 7, 6, 5, 4], $rows->where('kind', 'transaction')->pluck('id')->all());
+        // Same-day entries are newest first: the last nine created, by descending ID.
+        $this->assertSame(array_slice(array_reverse($ids), 0, 9), $rows->where('kind', 'transaction')->pluck('id')->all());
     }
 
     public function test_empty_state_validation_and_authentication(): void

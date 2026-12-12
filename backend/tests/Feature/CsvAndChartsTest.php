@@ -154,12 +154,44 @@ class CsvAndChartsTest extends TestCase
     {
         [, , , , $row] = $this->setupFinances();
         $token = $this->preview($this->csv([$row, array_replace($row, ['description' => 'Fail here'])]))->assertOk()->json('token');
-        DB::unprepared("CREATE TRIGGER fail_csv_insert BEFORE INSERT ON transactions WHEN NEW.description = 'Fail here' BEGIN SELECT RAISE(ABORT, 'Simulated failure'); END");
+        $this->failInsertsDescribedAs('Fail here');
         $this->postJson('/api/activity/import', ['token' => $token])->assertStatus(500);
         $this->assertDatabaseCount('transactions', 0);
         $this->assertDatabaseCount('csv_imports', 0);
-        DB::unprepared('DROP TRIGGER fail_csv_insert');
+        $this->stopFailingInserts();
         $this->postJson('/api/activity/import', ['token' => $token])->assertOk()->assertJsonPath('imported', 2);
+    }
+
+    /** Makes the database reject a transaction insert with this description, mid-import. */
+    private function failInsertsDescribedAs(string $description): void
+    {
+        if (DB::getDriverName() === 'pgsql') {
+            DB::unprepared(sprintf(<<<'SQL'
+                CREATE FUNCTION fail_csv_insert() RETURNS trigger AS $$
+                BEGIN
+                    IF NEW.description = %s THEN
+                        RAISE EXCEPTION 'Simulated failure';
+                    END IF;
+                    RETURN NEW;
+                END;
+                $$ LANGUAGE plpgsql
+                SQL, DB::getPdo()->quote($description)));
+            DB::unprepared('CREATE TRIGGER fail_csv_insert BEFORE INSERT ON transactions FOR EACH ROW EXECUTE FUNCTION fail_csv_insert()');
+
+            return;
+        }
+        DB::unprepared(sprintf("CREATE TRIGGER fail_csv_insert BEFORE INSERT ON transactions WHEN NEW.description = %s BEGIN SELECT RAISE(ABORT, 'Simulated failure'); END", DB::getPdo()->quote($description)));
+    }
+
+    private function stopFailingInserts(): void
+    {
+        if (DB::getDriverName() === 'pgsql') {
+            DB::unprepared('DROP TRIGGER fail_csv_insert ON transactions');
+            DB::unprepared('DROP FUNCTION fail_csv_insert()');
+
+            return;
+        }
+        DB::unprepared('DROP TRIGGER fail_csv_insert');
     }
 
     public function test_csv_endpoints_require_authentication(): void
