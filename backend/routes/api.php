@@ -5,6 +5,8 @@ use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CsvController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\MobileAuthController;
+use App\Http\Controllers\RecurringCronController;
 use App\Http\Controllers\RecurringRuleController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SavingsGoalController;
@@ -20,6 +22,16 @@ Route::get('/health', fn () => response()->json(['status' => 'ok']));
 Route::get('/user', function (Request $request) {
     return response()->json($request->user());
 })->middleware('auth:sanctum');
+
+// Token authentication for the mobile app (the web app uses the session routes in web.php).
+Route::prefix('mobile')->group(function () {
+    Route::post('/register', [MobileAuthController::class, 'register'])->middleware('throttle:registration');
+    Route::post('/login', [MobileAuthController::class, 'login'])->middleware('throttle:login');
+    Route::post('/logout', [MobileAuthController::class, 'logout'])->middleware('auth:sanctum');
+});
+
+// Recurring processing triggered by an external cron where no scheduler runs.
+Route::post('/cron/recurring', RecurringCronController::class)->middleware('throttle:10,1');
 
 Route::middleware(['auth:sanctum', FinanceWriteLock::class])->group(function () {
     Route::get('/activity', [TransactionController::class, 'activity']);
