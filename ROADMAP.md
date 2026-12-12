@@ -12,8 +12,8 @@ For the planned usability redesign, see [UX-PLAN.md](UX-PLAN.md).
 - Feature development is complete and committed: MVP features, extended features (budgets, recurring, savings goals, reports) and the authorized optional features (CSV export/import, advanced charts, dark mode in `c66b01f`). The visual polish pass is done (`f2ea3ca`, `c40875f`), and a realistic demo seeder is available (see README.md). Notifications are skipped.
 - Usability redesign: [UX-PLAN.md](UX-PLAN.md) phases 1 and 2 are done (2026-10-02 and 2026-10-05), including the combined `GET /api/activity` endpoint. Phase 3 has not started.
 - Mobile app (2026-12-12): a fresh React Native (Expo) app with the same features, using this Laravel API, in its own repository [Financial-Project-Mobile](https://github.com/Stevica019/Financial-Project-Mobile). Its feature checklist is MOBILE.md there. All screens are built; it has not yet been run on a device.
-- On branch `mobile-api-and-deploy` (2026-12-12): token login for the app (`/api/mobile/*`), `POST /api/cron/recurring` for hosts without a scheduler, trusted proxies limited to private networks and Cloudflare, and Render + Neon deployment files (`render.yaml`, `backend/Dockerfile`, [DEPLOY.md](DEPLOY.md)). It also adds a GitHub Actions workflow running the backend tests on SQLite and PostgreSQL 17. 84 backend tests passed on SQLite on 2026-12-12. Not deployed yet: the Render, Neon and cron-job.org accounts are the user's to create.
-- Remaining release work: PostgreSQL verification (the workflow above), full workflow/keyboard/responsive review, production configuration and deployment.
+- On branch `mobile-api-and-deploy` (2026-12-12): token login for the app (`/api/mobile/*`), `POST /api/cron/recurring` for hosts without a scheduler, trusted proxies limited to private networks and Cloudflare, and Render + Neon deployment files (`render.yaml`, `backend/Dockerfile`, [DEPLOY.md](DEPLOY.md)). It also adds a GitHub Actions workflow running the backend tests on SQLite and PostgreSQL 17. On 2026-12-12 all 84 backend tests passed on both databases. Three tests had to be made independent of SQLite's ID counters and trigger syntax; no application change was needed. Not deployed yet: the Render, Neon and cron-job.org accounts are the user's to create.
+- Remaining release work: full workflow/keyboard/responsive review and production deployment. Browser tests have not run against PostgreSQL.
 - Verified on 2026-09-26: 74 backend tests, 21 frontend tests, frontend lint and production build passed. Browser tests were last run on 2026-09-08.
 - The build retains the existing bundle-size warning (about 586 kB minified / 187 kB gzip); address it during release.
 - Keep Vite 7.3.6, React plugin 5.2.0 and Vitest 4.1.11 on compatible majors: this stack avoids the machine's Windows Rolldown blocker. ESLint replaces blocked Oxlint. No Windows security settings were changed.
@@ -61,7 +61,7 @@ Only pursue these after required work, with scope confirmed in Project.md.
 
 Web app: [UX-PLAN.md](UX-PLAN.md) phase 3.
 
-Mobile app: merge `mobile-api-and-deploy` once its PostgreSQL workflow passes. Then deploy the API following [DEPLOY.md](DEPLOY.md) and test the app on a phone against the deployed API.
+Mobile app: merge `mobile-api-and-deploy`, whose tests pass on SQLite and PostgreSQL. Then deploy the API following [DEPLOY.md](DEPLOY.md) and test the app on a phone against the deployed API.
 
 ## Deferred MVP release
 
